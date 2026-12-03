@@ -4050,6 +4050,20 @@ async function cancelSeriesFuture(seriesId, fromDate) {
     if (!currentTenant.is_admin) preQuery = preQuery.eq('tenant_id', currentTenant.id);
     const { data: toCancel } = await preQuery;
 
+    // Zabezpieczenie 7-dniowe tak samo jak przy pojedynczych odwołaniach - najmniej dni
+    // do najblizszej odwolywanej rezerwacji musi byc >= CANCEL_DAYS. Nie dotyczy admina.
+    if (!currentTenant.is_admin && toCancel && toCancel.length > 0) {
+        const nearest = toCancel.reduce((min, b) => b.booking_date < min ? b.booking_date : min, toCancel[0].booking_date);
+        const [bY, bM, bD] = nearest.split('-').map(Number);
+        const now = new Date();
+        const todayLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const daysUntilNearest = Math.floor((new Date(bY, bM - 1, bD) - todayLocal) / (1000 * 60 * 60 * 24));
+        if (daysUntilNearest < CANCEL_DAYS) {
+            toast(`Odwołanie serii niemożliwe - najbliższa rezerwacja (${nearest}) jest mniej niż ${CANCEL_DAYS} dni od dziś. Jeśli chcesz odwołać same późniejsze, zrób to osobno dla każdej z osobna.`, 'error');
+            return;
+        }
+    }
+
     let query = sb
         .from('single_bookings')
         .update({ status: 'cancelled', cancelled_at: new Date().toISOString(), cancelled_by: currentTenant.id })

@@ -18,9 +18,11 @@
 const TARGET_WEEKS_AHEAD = 12; // dążymy do tylu tygodni do przodu
 const EXTEND_THRESHOLD   = 8;  // przedłużaj gdy zostało mniej niż tyle
 
-exports.config = {
-  schedule: '0 3 * * 0' // niedziela 03:00 UTC
-};
+// Schedulowanie jest zdefiniowane w netlify.toml:
+// [functions."extend-booking-series"] schedule = "0 3 * * 0"
+// Historycznie exports.config nie wystarczal - Netlify nie rejestrowal crona.
+// Pakiet @netlify/functions nie jest zainstalowany (brak package.json),
+// wiec nie uzywamy wrappera schedule() - deklaracja w toml wystarczy.
 
 exports.handler = async () => {
   const SUPABASE_URL = process.env.SUPABASE_URL || 'https://clzfuvicdxewtovniriv.supabase.co';
